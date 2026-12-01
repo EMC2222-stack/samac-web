@@ -60,6 +60,7 @@ button,a{touch-action:manipulation}
   .post-grid{grid-template-columns:1fr!important;gap:48px!important;padding-bottom:72px!important}
   .post-photo{height:240px!important;margin-bottom:36px!important}
   .post-card-photo{height:230px!important}
+  .post-inline{height:230px!important;margin:8px 0 28px!important}
   #post p{font-size:17px!important;line-height:1.7!important}
   #post h2{font-size:23px!important;margin-top:32px!important}
   .blog-intro{padding:28px 0 24px!important}
@@ -162,6 +163,12 @@ button,a{touch-action:manipulation}
     var ph = photo(p, 420, 'post-photo'); ph.style.marginBottom = '56px'; box.appendChild(ph);
     p.body.split(/\n\s*\n/).forEach(function (s) {
       s = s.trim(); if (!s) return;
+      var im = s.match(/^!\[(.*?)\]\((.*?)\)$/);
+      if (im) {
+        var f = el('img', 'display:block;width:100%;height:380px;object-fit:cover;border-radius:22px;box-shadow:0 24px 50px rgba(30,18,8,.4);margin:12px 0 36px');
+        f.src = im[2]; f.alt = im[1]; f.loading = 'lazy'; f.className = 'post-inline';
+        box.appendChild(f); return;
+      }
       if (s.indexOf('## ') === 0) box.appendChild(el('h2', 'margin:44px 0 14px;font-weight:800;font-size:28px;line-height:1.2', s.slice(3)));
       else box.appendChild(el('p', 'margin:0 0 20px;font-weight:300;font-size:19px;line-height:1.75', s));
     });
