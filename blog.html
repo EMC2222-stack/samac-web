@@ -22,7 +22,7 @@ a{color:#fff}a:hover{color:#f3e3c6}
 <style>
 html{scroll-behavior:smooth}
 @media (max-width: 700px){.hero-collage{height:440px!important}header nav{gap:16px!important;font-size:13px!important}}
-@media (prefers-reduced-motion: reduce){.flt,.glw{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.flt{animation:none!important}}
 </style>
 
 <style>
@@ -138,7 +138,6 @@ button,a{touch-action:manipulation}
   function photo(p, h, cls) {
     var w = el('div', 'position:relative;height:' + h + 'px');
     if (cls) w.className = cls;
-    w.appendChild(el('div', 'position:absolute;inset:-20px;border-radius:40px;background:#ffe2b0;opacity:.8;filter:blur(36px)'));
     var i = el('img', 'position:relative;display:block;width:100%;height:100%;object-fit:cover;border-radius:26px;box-shadow:0 30px 60px rgba(30,18,8,.45);transition:transform .4s');
     i.src = p.img; i.alt = p.alt; i.loading = 'lazy'; i.className = 'lift';
     w.appendChild(i); return w;
