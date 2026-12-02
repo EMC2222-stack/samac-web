@@ -20,6 +20,9 @@ a{color:#fff}a:hover{color:#f3e3c6}
 </style>
 <style>
 html{scroll-behavior:smooth}
+[data-rows] .slide{height:auto!important;--r:0deg!important}
+[data-rows] .flt{animation:none!important}
+[data-rows] .slide img{border-radius:18px!important;box-shadow:0 18px 36px rgba(30,18,8,.4)!important}
 @media (max-width: 700px){.hero-collage{height:440px!important}header nav{gap:16px!important;font-size:13px!important}}
 @media (prefers-reduced-motion: reduce){.flt,</style>
 
@@ -132,7 +135,7 @@ Cotiza por WhatsApp</a>
 <p style="margin: 0; font-weight: 300; font-size: 17px; letter-spacing: .08em">Cada proyecto, terminado al detalle.</p>
 </div>
 <div class="vp" style="overflow: hidden; padding: 56px 36px; margin: -56px -36px">
-<div style="display: flex; gap: 48px; transition: transform .45s cubic-bezier(.25,.8,.25,1); transform: translateX(0)" data-track="trabajos" data-per="3">
+<div style="display: flex; gap: 48px; transition: transform .45s cubic-bezier(.25,.8,.25,1); transform: translateX(0)" data-track="trabajos" data-per="3" data-rows="2">
 
 <div class="flt slide" style="position: relative;  height: 380px; animation-delay: -0.0s; --r: -2deg">
 <img loading="lazy" src="img/474eaa748b.jpg" alt="Regadera en travertino con espejo ovalado iluminado" style="position: relative; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 26px; box-shadow: 0 30px 60px rgba(30,18,8,.45)">
@@ -344,22 +347,37 @@ Cotiza por WhatsApp</a>
 document.querySelectorAll('[data-track]').forEach(function (track) {
   var name = track.getAttribute('data-track');
   var basePer = +track.getAttribute('data-per');
+  var rows = +(track.getAttribute('data-rows') || 1);
   var slides = track.querySelectorAll('.slide');
   var dotsBox = document.querySelector('[data-dots="' + name + '"]');
-  var idx = 0, per = basePer, max = 0, timer;
-  var GAP = 48;
+  var idx = 0, max = 0, timer, G;
+  var AUTO = name === 'trabajos' ? 3200 : 5000;
   function geom() {
-    var w = window.innerWidth;
-    if (w < 700) return { per: 1, gap: 16, basis: '84%', step: '(84% + 16px)' };
+    var w = window.innerWidth, mob = w < 700;
+    if (rows === 2) {
+      var vis = mob ? 2 : (w < 1000 ? 3 : 4);
+      var gap = mob ? 12 : 28;
+      var basis = mob ? 'calc((100% - 12px) / 2 - 12px)' : 'calc((100% - ' + (gap * (vis - 1)) + 'px) / ' + vis + ')';
+      var cols = Math.ceil(slides.length / 2);
+      return { grid: true, gap: gap, basis: basis, cols: cols, vis: vis, jump: 2,
+               rowH: mob ? 170 : (w < 1000 ? 220 : 250), max: Math.ceil(Math.max(cols - vis, 0) / 2) };
+    }
+    if (mob) return { per: 1, gap: 16, basis: '84%', step: '(84% + 16px)', max: Math.max(slides.length - 1, 0) };
     var p = w < 1000 ? Math.min(2, basePer) : basePer;
-    return { per: p, gap: GAP, basis: 'calc((100% - ' + (GAP * (p - 1)) + 'px) / ' + p + ')', step: '(100% + ' + GAP + 'px) / ' + p };
+    return { per: p, gap: 48, basis: 'calc((100% - ' + (48 * (p - 1)) + 'px) / ' + p + ')', step: '(100% + 48px) / ' + p,
+             max: Math.max(slides.length - p, 0) };
   }
-  var G;
   function layout() {
-    G = geom(); per = G.per;
+    G = geom(); max = G.max;
     track.style.gap = G.gap + 'px';
-    slides.forEach(function (s) { s.style.flex = '0 0 ' + G.basis; });
-    max = Math.max(slides.length - per, 0);
+    if (G.grid) {
+      track.style.display = 'grid';
+      track.style.gridTemplateRows = 'repeat(2, ' + G.rowH + 'px)';
+      track.style.gridAutoFlow = 'column';
+      track.style.gridAutoColumns = G.basis;
+    } else {
+      slides.forEach(function (s) { s.style.flex = '0 0 ' + G.basis; });
+    }
     if (idx > max) idx = max;
     dotsBox.innerHTML = '';
     var many = max + 1 > 12;
@@ -368,14 +386,20 @@ document.querySelectorAll('[data-track]').forEach(function (track) {
       var b = document.createElement('button');
       b.setAttribute('aria-label', 'Ir a la posición ' + (i + 1));
       b.style.cssText = 'height:8px;padding:0;border:none;border-radius:999px;cursor:pointer;transition:all .4s';
-      (function (n) { b.onclick = function () { go(n); restart(); }; })(i);
+      (function (n) { b.onclick = function () { go(n, true); restart(); }; })(i);
       dotsBox.appendChild(b);
     }
     dotsBox.style.gap = (window.innerWidth < 700 && many) ? '4px' : '10px';
-    paint();
+    paint(true);
   }
-  function paint() {
-    track.style.transform = 'translateX(calc(' + (-idx) + ' * ' + G.step + '))';
+  function paint(fast) {
+    track.style.transition = 'transform ' + (fast ? '.35s cubic-bezier(.25,.8,.25,1)' : '1s cubic-bezier(.65,0,.35,1)');
+    if (G.grid) {
+      var k = Math.min(idx * G.jump, Math.max(G.cols - G.vis, 0));
+      track.style.transform = 'translateX(calc(' + (-k) + ' * (' + G.basis + ' + ' + G.gap + 'px)))';
+    } else {
+      track.style.transform = 'translateX(calc(' + (-idx) + ' * ' + G.step + '))';
+    }
     var small = window.innerWidth < 700 && dotsBox.children.length > 12;
     Array.prototype.forEach.call(dotsBox.children, function (b, i) {
       b.style.width = i === idx ? (small ? '22px' : '34px') : (small ? '6px' : '8px');
@@ -383,15 +407,17 @@ document.querySelectorAll('[data-track]').forEach(function (track) {
       b.style.background = i === idx ? '#ffffff' : 'rgba(255,255,255,.45)';
     });
   }
-  function go(n) { idx = (n + max + 1) % (max + 1); paint(); }
-  function restart() { clearInterval(timer); timer = setInterval(function () { go(idx + 1); }, name === 'trabajos' ? 4200 : 5000); }
-  document.querySelector('[data-prev="' + name + '"]').onclick = function () { go(idx - 1); restart(); };
-  document.querySelector('[data-next="' + name + '"]').onclick = function () { go(idx + 1); restart(); };
+  function go(n, fast) { idx = (n + max + 1) % (max + 1); paint(fast); }
+  function restart() { clearInterval(timer); timer = setInterval(function () { go(idx + 1, false); }, AUTO); }
+  document.querySelector('[data-prev="' + name + '"]').onclick = function () { go(idx - 1, true); restart(); };
+  document.querySelector('[data-next="' + name + '"]').onclick = function () { go(idx + 1, true); restart(); };
+  track.style.cursor = 'pointer';
+  track.addEventListener('click', function () { go(idx + 1, true); restart(); });
   var sx = null;
   track.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
   track.addEventListener('touchend', function (e) {
     if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null;
-    if (Math.abs(dx) > 40) { go(idx + (dx < 0 ? 1 : -1)); restart(); }
+    if (Math.abs(dx) > 40) { e.preventDefault(); go(idx + (dx < 0 ? 1 : -1), true); restart(); }
   });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
